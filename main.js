@@ -65,11 +65,15 @@
   function deleteCache(issueKey) {
     try {
       localStorage.removeItem(cacheKey(issueKey));
-    } catch (e) { }
+    } catch (e) {}
   }
 
   function safeJsonParse(raw) {
-    try { return JSON.parse(raw); } catch { return null; }
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
   }
   function injectStyleOnce() {
     if (document.getElementById(STYLE_ID)) return;
@@ -349,7 +353,8 @@
     if (backdrop) backdrop.addEventListener('click', closeModal);
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && modal.getAttribute('data-open') === 'true') closeModal();
+      if (e.key === 'Escape' && modal.getAttribute('data-open') === 'true')
+        closeModal();
     });
 
     return modal;
@@ -409,7 +414,11 @@
 
     // 코드 블록 (```...```) - 먼저 처리하여 내부 내용 보호
     html = html.replace(/```([\s\S]*?)```/g, (match, code) => {
-      const escaped = code.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const escaped = code
+        .trim()
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
       return `<pre class="tm-code-block"><code>${escaped}</code></pre>`;
     });
 
@@ -417,7 +426,10 @@
     html = html.replace(/`([^`]+)`/g, '<code class="tm-inline-code">$1</code>');
 
     // 링크 [text](url)
-    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    html = html.replace(
+      /\[([^\]]+)\]\(([^)]+)\)/g,
+      '<a href="$2" target="_blank" rel="noopener">$1</a>',
+    );
 
     // 강조 **text** 또는 __text__
     html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -530,10 +542,14 @@
     const content = document.createElement('div');
     content.className = 'tm-markdown';
 
-    const allContent = sections.map(s => {
-      const itemsHtml = s.items.length ? s.items.map(x => `- ${x}`).join('\n') : '(없음)';
-      return `### ${s.title}\n${itemsHtml}`;
-    }).join('\n\n');
+    const allContent = sections
+      .map((s) => {
+        const itemsHtml = s.items.length
+          ? s.items.map((x) => `- ${x}`).join('\n')
+          : '(없음)';
+        return `### ${s.title}\n${itemsHtml}`;
+      })
+      .join('\n\n');
 
     content.innerHTML = simpleMarkdownToHtml(allContent);
     container.appendChild(content);
@@ -545,8 +561,10 @@
 
     const summaryParts = [];
     if (payload.summaryMd) summaryParts.push(payload.summaryMd);
-    if (payload.decisionsMd) summaryParts.push('\n## Decisions\n' + payload.decisionsMd);
-    if (payload.openQuestionsMd) summaryParts.push('\n## Open Questions\n' + payload.openQuestionsMd);
+    if (payload.decisionsMd)
+      summaryParts.push('\n## Decisions\n' + payload.decisionsMd);
+    if (payload.openQuestionsMd)
+      summaryParts.push('\n## Open Questions\n' + payload.openQuestionsMd);
 
     if (summaryEl) {
       const summaryMd = summaryParts.join('\n').trim() || '(없음)';
@@ -562,7 +580,9 @@
     const branches = payload.branchNames || [];
     if (branchEl) {
       branchEl.innerHTML = '';
-      const branchMd = branches.length ? branches.map((x) => `- ${x}`).join('\n') : '(없음)';
+      const branchMd = branches.length
+        ? branches.map((x) => `- ${x}`).join('\n')
+        : '(없음)';
       const markdownDiv = document.createElement('div');
       markdownDiv.className = 'tm-markdown';
       markdownDiv.innerHTML = simpleMarkdownToHtml(branchMd);
@@ -586,8 +606,11 @@
   }
 
   function getRenderedAllText() {
-    const getText = (id) => (document.getElementById(id)?.textContent || '').trim();
-    const checklistText = (document.getElementById('tmChecklist')?.innerText || '').trim();
+    const getText = (id) =>
+      (document.getElementById(id)?.textContent || '').trim();
+    const checklistText = (
+      document.getElementById('tmChecklist')?.innerText || ''
+    ).trim();
 
     return [
       getText('tmIssueKey'),
@@ -599,7 +622,7 @@
       checklistText || '(없음)',
       '',
       '## Branch',
-      getText('tmBranch')
+      getText('tmBranch'),
     ].join('\n');
   }
 
@@ -637,7 +660,11 @@
         timeout: 60_000,
         onload: (res) => {
           if (res.status < 200 || res.status >= 300) {
-            reject(new Error(`HTTP ${res.status}: ${res.responseText?.slice(0, 200) || ''}`));
+            reject(
+              new Error(
+                `HTTP ${res.status}: ${res.responseText?.slice(0, 200) || ''}`,
+              ),
+            );
             return;
           }
           const json = safeJsonParse(res.responseText);
@@ -648,7 +675,8 @@
           resolve(json);
         },
         ontimeout: () => reject(new Error('요청 타임아웃')),
-        onerror: () => reject(new Error('요청 실패: 네트워크/CORS/접근 정책 확인')),
+        onerror: () =>
+          reject(new Error('요청 실패: 네트워크/CORS/접근 정책 확인')),
       });
     });
   }
@@ -741,7 +769,8 @@
     const forceRefreshBtn = modal.querySelector('#tmForceRefresh');
 
     if (copyBtn) copyBtn.onclick = () => copyToClipboard(getRenderedAllText());
-    if (forceRefreshBtn) forceRefreshBtn.onclick = () => fetchAndRender({ issueKey, force: true });
+    if (forceRefreshBtn)
+      forceRefreshBtn.onclick = () => fetchAndRender({ issueKey, force: true });
 
     const cached = readCache(issueKey);
     if (cached?.result) {
@@ -757,15 +786,26 @@
   async function fetchAndRender({ issueKey, force }) {
     const issueUrl = getIssueUrl();
 
-    setHeaderMeta(issueKey, { createdAt: force ? 'force refresh…' : 'generating…', mode: force ? 'REFRESH' : 'NEW' });
+    setHeaderMeta(issueKey, {
+      createdAt: force ? 'force refresh…' : 'generating…',
+      mode: force ? 'REFRESH' : 'NEW',
+    });
     setStatus(force ? '재요청 중…' : '생성 중…');
 
     try {
       const res = await callN8nWebhook({ issueKey, issueUrl, force });
       const result = res?.[0]?.result ?? res;
 
-      if (!result || !result.summaryMd || !result.checklistMd || !result.branchNames?.length || !result.openQuestionsMd) {
-        throw new Error('응답 포맷이 예상과 다릅니다. (summaryMd/checklistMd/branchNames 확인)');
+      if (
+        !result ||
+        !result.summaryMd ||
+        !result.checklistMd ||
+        !result.branchNames?.length ||
+        !result.openQuestionsMd
+      ) {
+        throw new Error(
+          '응답 포맷이 예상과 다릅니다. (summaryMd/checklistMd/branchNames 확인)',
+        );
       }
 
       const cachePayload = {
@@ -777,8 +817,15 @@
 
       writeCache(issueKey, cachePayload);
 
-      setHeaderMeta(issueKey, { createdAt: cachePayload.createdAt, mode: force ? 'REFRESHED' : 'CREATED' });
-      setStatus(force ? '재요청 완료. 결과를 갱신했습니다.' : '생성 완료. 결과를 로컬에 저장했습니다.');
+      setHeaderMeta(issueKey, {
+        createdAt: cachePayload.createdAt,
+        mode: force ? 'REFRESHED' : 'CREATED',
+      });
+      setStatus(
+        force
+          ? '재요청 완료. 결과를 갱신했습니다.'
+          : '생성 완료. 결과를 로컬에 저장했습니다.',
+      );
       renderResult(result);
     } catch (e) {
       setStatus(`에러: ${e?.message || String(e)}`, true);
