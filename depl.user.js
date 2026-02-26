@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Depl
 // @namespace    http://tampermonkey.net/
-// @version      26020101
+// @version      26022602
 // @description  Jira 이슈 및 코멘트 요약, 체크리스트, 브랜치명 생성 AI Agent
 // @author       garan-dable
 // @match        https://teamdable.atlassian.net/browse/*

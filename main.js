@@ -3,9 +3,9 @@
 
   const N8N_WEBHOOK_URL = 'https://teamdable.app.n8n.cloud/webhook/jira/brief';
   const SCRIPT_VERSION = 1;
-  const BTN_ID = '__tm_jira_ai_brief_btn__';
-  const MODAL_ID = '__tm_jira_ai_brief_modal__';
-  const STYLE_ID = '__tm_jira_ai_brief_style__';
+  const BTN_ID = '__tm_depl_btn__';
+  const MODAL_ID = '__tm_depl_modal__';
+  const STYLE_ID = '__tm_depl_style__';
 
   function sleep(ms) {
     return new Promise((r) => setTimeout(r, ms));
@@ -39,7 +39,7 @@
   }
 
   function cacheKey(issueKey) {
-    return `jiraAiBrief::v${SCRIPT_VERSION}::${location.host}::${issueKey}`;
+    return `depl::v${SCRIPT_VERSION}::${location.host}::${issueKey}`;
   }
 
   function readCache(issueKey) {
@@ -58,7 +58,7 @@
     try {
       localStorage.setItem(cacheKey(issueKey), JSON.stringify(data));
     } catch (e) {
-      console.warn('[Jira AI Brief] Failed to write cache:', e);
+      console.warn('[Depl] Failed to write cache:', e);
     }
   }
 
@@ -282,14 +282,14 @@
       }
       #${MODAL_ID} .tm-status {
         font-size: 12px;
-        color: #6b7280;
+        color: #2563eb;
         margin-bottom: 12px;
         background: #f9fafb;
         border: 1px solid rgba(0,0,0,0.08);
         border-radius: 12px;
         padding: 10px 13px;
       }
-      #${MODAL_ID} .tm-error {
+      #${MODAL_ID} .tm-status.tm-error {
         color: #dc2626;
       }
     `;
@@ -308,7 +308,7 @@
       <div class="tm-panel">
         <div class="tm-header">
           <div class="tm-title">
-            <span>AI 요약 리포트</span>
+            <span>👾 DEPL 리포트</span>
             <span id="tmIssueKey" class="tm-meta"></span>
             <span id="tmCacheMeta" class="tm-meta"></span>
           </div>
@@ -734,17 +734,18 @@
     const btn = document.createElement('button');
     btn.id = BTN_ID;
     btn.type = 'button';
-    btn.textContent = 'AI 요약';
+    btn.textContent = '👾';
     btn.addEventListener('click', onClickAiButton);
 
     btn.style.cssText = `
-    padding: 6px 10px;
-    border-radius: 10px;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
     border: 1px solid rgba(0,0,0,0.15);
     background: #ffffff;
     color: #374151;
     cursor: pointer;
-    font-size: 12px;
+    font-size: 24px;
     font-weight: 700;
   `;
 
