@@ -384,28 +384,43 @@
     if (!text) return [];
 
     const lines = text.split('\n');
-    const sections = [];
-    let current = null;
+    // items: (string | { title: string, items: string[] })[] — 단일 항목이거나 하위 항목이 있는 그룹
+    const items = [];
+    let i = 0;
 
-    for (const line of lines) {
-      const sec = line.match(/^- ([^\n]+)\s*$/);
-      if (sec) {
-        current = { title: sec[1].trim(), items: [] };
-        sections.push(current);
-        continue;
-      }
+    while (i < lines.length) {
+      const line = lines[i];
+      const topLevel = line.match(/^- (.+)$/);
+      const indented = line.match(/^\s{2,}- (.+)$/);
 
-      const item = line.match(/^\s+- (.+)\s*$/);
-      if (item && current) {
-        current.items.push(item[1].trim());
+      if (topLevel) {
+        const content = topLevel[1].trim();
+        // 다음에 들여쓴 - 가 연속으로 오면 이 줄은 "제목", 그 다음들은 하위 항목
+        const subItems = [];
+        let j = i + 1;
+        while (j < lines.length && lines[j].match(/^\s{2,}- (.+)$/)) {
+          const m = lines[j].match(/^\s{2,}- (.+)$/);
+          subItems.push(m[1].trim());
+          j++;
+        }
+        if (subItems.length > 0) {
+          items.push({ title: content, items: subItems });
+          i = j;
+        } else {
+          items.push(content);
+          i++;
+        }
+      } else if (indented) {
+        // 상위 없이 들여쓴 줄만 있으면 그냥 최상위 항목으로 처리
+        items.push(indented[1].trim());
+        i++;
+      } else {
+        i++;
       }
     }
 
-    if (sections.length === 0) {
-      return [{ title: 'Checklist', items: text.split('\n').filter(Boolean) }];
-    }
-
-    return sections;
+    if (items.length === 0) return [];
+    return [{ title: 'Checklist', items }];
   }
 
   function simpleMarkdownToHtml(md) {
@@ -422,8 +437,20 @@
       return `<pre class="tm-code-block"><code>${escaped}</code></pre>`;
     });
 
-    // 인라인 코드 (`...`)
-    html = html.replace(/`([^`]+)`/g, '<code class="tm-inline-code">$1</code>');
+    // 인라인 코드 (`...`) - 강조(_)보다 먼저 처리하고, 내부 < > _ 이스케이프해 깨지지 않게 함
+    html = html.replace(/`([^`]+)`/g, (_, codeContent) => {
+      const escaped = codeContent
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/_/g, '&#95;');
+      return `<code class="tm-inline-code">${escaped}</code>`;
+    });
+
+    // 코드 블록 밖의 raw HTML(예: <meta>, <link>)을 이스케이프해 문자 그대로 보이게 함
+    html = html.replace(/<(meta|link)\s[^>]*>/gi, (tag) =>
+      tag.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+    );
 
     // 링크 [text](url)
     html = html.replace(
@@ -538,20 +565,28 @@
       return;
     }
 
-    // 모든 섹션을 하나의 박스 안에 통합
     const content = document.createElement('div');
     content.className = 'tm-markdown';
 
-    const allContent = sections
-      .map((s) => {
-        const itemsHtml = s.items.length
-          ? s.items.map((x) => `- ${x}`).join('\n')
-          : '(없음)';
-        return `### ${s.title}\n${itemsHtml}`;
-      })
-      .join('\n\n');
+    const section = sections[0];
+    const lis = section.items.map((item) => {
+      if (typeof item === 'string') {
+        return '<li>' + simpleMarkdownToHtml(item) + '</li>';
+      }
+      const subLis = item.items
+        .map((sub) => '<li>' + simpleMarkdownToHtml(sub) + '</li>')
+        .join('');
+      return (
+        '<li>' +
+        simpleMarkdownToHtml(item.title) +
+        '<ul>' +
+        subLis +
+        '</ul></li>'
+      );
+    });
 
-    content.innerHTML = simpleMarkdownToHtml(allContent);
+    content.innerHTML =
+      '<h3>' + section.title + '</h3><ul>' + lis.join('') + '</ul>';
     container.appendChild(content);
   }
 
